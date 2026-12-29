@@ -36,11 +36,12 @@ def main(d: Path) -> None:
             raise AudioError("音が短すぎるか、無音です")
         from . import beats, check, device, drums, separate
         dev = device.pick()
-        device.limit()
+        low = device.small(dev)
+        device.limit(6 if low else 10)
         t = time.time()
         if not (d / "backing.flac").exists():
             status("ドラムの音を取り出しています", 0.03)
-            only = separate.drums(separate.load(dev), mix, dev, progress=lambda p: status("ドラムの音を取り出しています", 0.03 + 0.5 * p))
+            only = separate.drums(separate.load(dev), mix, dev, chunk=separate.CHUNK // 2 if low else separate.CHUNK, progress=lambda p: status("ドラムの音を取り出しています", 0.03 + 0.5 * p))
             # 足すと元の曲に戻るように、伴奏は引き算で作る。頭が割れないよう両方を同じだけ下げる
             back = mix - only
             k = 0.98 / max(0.98, float(np.abs(only).max()), float(np.abs(back).max()))
@@ -78,12 +79,14 @@ def main(d: Path) -> None:
             h.update(id=i, sec=round(h["sec"], 4), rise=round(h["rise"], 1))
         info = json.loads((Path(__file__).resolve().parent.parent / "models.json").read_text("utf8"))
         write_json(d / "result.json", {"version": 1, "id": d.name, "name": meta["name"], "duration": mix.shape[1] / 44100, "beats": g, "perBar": per, "first": first, "barsAgree": round(agree, 3),
-                                       "hits": hits, "models": [{k: m[k] for k in ("name", "license", "source")} for m in info.values()], "device": str(dev), "times": times})
+                                       "hits": hits, "models": [{k: m[k] for k in ("name", "license", "source")} for m in info.values()], "device": str(dev), "lowMemory": low, "times": times})
         status("できました", 1, "done", seconds=round(time.time() - started, 1))
     except AudioError as e:
         status("", 0, "error", error=str(e))
     except Exception as e:
         traceback.print_exc()
+        if "out of memory" in str(e).lower():
+            return status("", 0, "error", error="GPU のメモリが足りません。ほかのアプリを閉じるか、環境変数 DRUM_DEVICE=cpu を付けてツールを起動し直してください（時間がかかります）")
         status("", 0, "error", error=f"処理に失敗しました：{type(e).__name__} {e}"[:300])
 
 if __name__ == "__main__":

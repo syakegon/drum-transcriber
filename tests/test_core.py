@@ -51,6 +51,21 @@ def test_cymbals_need_three_of_six():
     assert not used(49, six[:2]) and used(49, six[:3]) and used(49, six[3:])  # tau-0.8 だけでは使わず、なくても3回で使う
     assert used(42, six[:1]) and not used(42, six[2:])  # ハットは今までどおり
 
+def test_small_machines_save_memory(monkeypatch):
+    import torch
+    from types import SimpleNamespace
+    from drum_transcriber import device
+    monkeypatch.delenv("DRUM_LOW_MEMORY", raising=False)
+    gb = [8]
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda _: SimpleNamespace(total_memory=gb[0] * 1e9))
+    monkeypatch.setattr(torch.mps, "recommended_max_memory", lambda: gb[0] * 1e9)
+    for kind in ("cuda", "mps"):
+        for gb[0], low in ((8, True), (12, True), (16, False)):
+            assert device.small(torch.device(kind)) is low
+    assert device.small(torch.device("cpu"))
+    monkeypatch.setenv("DRUM_LOW_MEMORY", "1"); assert device.small(torch.device("cuda"))
+    monkeypatch.setenv("DRUM_LOW_MEMORY", "0"); assert not device.small(torch.device("cpu"))
+
 def test_split_batches_keep_the_answer():
     import torch
     from drum_transcriber import separate

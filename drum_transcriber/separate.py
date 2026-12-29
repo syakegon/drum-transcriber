@@ -31,23 +31,23 @@ def load(device: torch.device):
     return m.eval().to(device)
 
 @torch.inference_mode()
-def drums(model, mix: np.ndarray, device: torch.device, overlap: int = 2, progress=lambda _: None) -> np.ndarray:
+def drums(model, mix: np.ndarray, device: torch.device, overlap: int = 2, chunk: int = CHUNK, progress=lambda _: None) -> np.ndarray:
     """(2, n) の曲から (2, n) のドラムの音。伴奏は 曲 − ドラム で作れる。"""
     n = mix.shape[1]
-    step = CHUNK // overlap
-    edge = CHUNK - step
-    x = torch.from_numpy(np.pad(mix, ((0, 0), (edge, edge + CHUNK))))
-    ramp = CHUNK // 10
-    win = torch.ones(CHUNK)
+    step = chunk // overlap
+    edge = chunk - step
+    x = torch.from_numpy(np.pad(mix, ((0, 0), (edge, edge + chunk))))
+    ramp = chunk // 10
+    win = torch.ones(chunk)
     win[:ramp] = torch.linspace(0, 1, ramp + 1)[1:]
     win[-ramp:] = torch.linspace(1, 0, ramp + 1)[:-1]
     out = torch.zeros(2, x.shape[1])
     weight = torch.zeros(x.shape[1])
     starts = list(range(0, n + edge, step))
     for i, s in enumerate(starts):
-        y = model(x[None, :, s : s + CHUNK].to(device))[0, 0].float().cpu()
-        out[:, s : s + CHUNK] += y * win
-        weight[s : s + CHUNK] += win
+        y = model(x[None, :, s : s + chunk].to(device))[0, 0].float().cpu()
+        out[:, s : s + chunk] += y * win
+        weight[s : s + chunk] += win
         free()
         progress((i + 1) / len(starts))
     return (out / weight.clamp(min=1e-6))[:, edge : edge + n].numpy()
