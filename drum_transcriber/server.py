@@ -91,8 +91,17 @@ def build(d: Path, body: dict) -> dict:
     write_json(d / "edited.json", {"hits": hits, "grid": grid, **({"dynamics": body["dynamics"]} if body.get("dynamics") in ("four", "raw") else {})})
     return {"midi": base64.b64encode((d / "drums.mid").read_bytes()).decode(), "bars": beats.bars(b, per, first), "perBar": per}
 
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # Windows では、使用中の番号も開けてしまい、二重に起動できる
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    unread = 0  # まだ読んでいない本文の大きさ
+    def parse_request(self) -> bool:
+        ok = super().parse_request()
+        n = self.headers.get("Content-Length", "") if ok else ""
+        self.unread = int(n) if n.isascii() and n.isdigit() else 0
+        return ok
     def log_message(self, *_): pass
     def reply(self, code: int, value=None, kind="application/json", data: bytes | None = None) -> None:
         body = data if data is not None else json.dumps(value, ensure_ascii=False).encode()
@@ -107,6 +116,16 @@ class Handler(BaseHTTPRequestHandler):
     def fail(self, code: int, text: str) -> None:
         self.close_connection = True  # 読み残した本文を、次の要求と取り違えない
         self.reply(code, {"error": text})
+        self.drain()
+    def drain(self, seconds: float = 10) -> None:
+        """読み残した本文を捨てる。残したまま閉じると、Windows では接続が切られ、断った理由が届かない。"""
+        end = time.monotonic() + seconds
+        try:
+            self.connection.settimeout(2)
+            while self.unread > 0 and time.monotonic() < end and (b := self.rfile.read1(min(self.unread, 1 << 20))):
+                self.unread -= len(b)
+        except OSError:
+            pass  # 相手が先に閉じたか、送ってこない
     def from_site(self) -> bool:
         return self.headers.get("Origin") == SITE and bool(HOST.fullmatch(self.headers.get("Host", "")))
     def cors(self) -> None:
@@ -133,7 +152,9 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or -1)
         if not 0 <= n <= limit:
             raise ValueError("本文の大きさ")
-        return self.rfile.read(n)
+        b = self.rfile.read(n)
+        self.unread -= len(b)
+        return b
     def route(self) -> None:
         if not self.allowed():
             return self.fail(403, "このページからは使えません")
@@ -182,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
                     b = self.rfile.read(min(left, 1 << 20))
                     if not b:
                         return self.fail(400, "途中で切れました")
-                    f.write(b); h.update(b); left -= len(b)
+                    f.write(b); h.update(b); left -= len(b); self.unread -= len(b)
             d = JOBS / h.hexdigest()[:32]
             with lock:
                 state = (read(d, "status.json") or {}).get("state")
@@ -207,7 +228,7 @@ def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
     # Docker の中だけは外側の受け口（127.0.0.1 に限定して公開する）から届くように 0.0.0.0 で待つ
     try:
-        s = ThreadingHTTPServer((os.environ.get("DRUM_BIND", "127.0.0.1"), port), Handler)
+        s = Server((os.environ.get("DRUM_BIND", "127.0.0.1"), port), Handler)
     except OSError as e:
         sys.exit(f"{port}番を開けません（{e}）。ツールがすでに動いていないか確かめるか、別の番号を付けて起動してください：uv run --no-dev -m drum_transcriber {port + 1}")
     # 番号を確保してから片付ける（先に行うと、すでに動いているツールの処理を邪魔する）

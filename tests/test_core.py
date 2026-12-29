@@ -86,7 +86,7 @@ def test_score_counts():
 @pytest.fixture
 def api(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "JOBS", tmp_path)
-    s = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    s = server.Server(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     def call(method, path, body=None, **headers):
         c = http.client.HTTPConnection("127.0.0.1", s.server_port, timeout=10)
@@ -124,9 +124,18 @@ def test_public_site_needs_the_code(api):
     assert call("GET", "/jobs", Host="evil.example:8765", **site, **code)[0] == 403
     assert call("GET", "/jobs", **{"Sec-Fetch-Site": "cross-site"}, **code)[0] == 403  # Origin の無い、ほかのサイトからの要求
 
+def test_refusal_reaches_the_sender(api):
+    """本文を読まずに断っても、理由が届く（Windows では接続が切れていた）。"""
+    call, root = api
+    for size in (1, 5_000_000):
+        for _ in range(10):
+            code, body = call("POST", "/jobs?name=a", b"x" * size, Origin=server.SITE)
+            assert code == 401 and json.loads(body)["error"] == "合言葉が違います"
+    assert not list(root.iterdir())
+
 def test_only_public_site_can_read_answers(api):
     _, root = api
-    s = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    s = server.Server(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     def heads(method, path, **headers):
         c = http.client.HTTPConnection("127.0.0.1", s.server_port, timeout=10); c.request(method, path, None, headers); r = c.getresponse(); r.read()
@@ -143,7 +152,7 @@ def test_second_server_leaves_running_jobs_alone(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "JOBS", tmp_path)
     d = tmp_path / ("e" * 32); d.mkdir()
     (d / "status.json").write_text('{"state": "running"}'); (tmp_path / "upload-1").write_text("x")
-    s = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    s = server.Server(("127.0.0.1", 0), server.Handler)
     monkeypatch.setattr(sys, "argv", ["server", str(s.server_port)])
     with pytest.raises(SystemExit, match="開けません"):
         server.main()
