@@ -175,3 +175,13 @@ def test_server_builds_midi_and_remembers_edits(api):
     assert e["hits"][0]["velocity"] == 3 and e["dynamics"] == "four"  # 聴き取った強さは残す
     for bad in ({"hits": [{**hit, "note": 200}]}, {"hits": [{**hit, "sec": "nan"}]}, {"hits": []}, {}, {"hits": [hit], "grid": {"meter": 99}}):
         assert call("POST", f"/jobs/{d.name}/midi", json.dumps(bad))[0] == 400
+
+def test_windows_files_keep_their_form():
+    """PowerShell 5.1 は BOM が無いと日本語を読み違え、cmd は CRLF でないと正しく動かないことがある。"""
+    root = Path(__file__).resolve().parent.parent
+    files = [*root.glob("windows-*.cmd"), *root.glob("windows-*.ps1")]
+    assert len(files) == 4
+    for f in files:
+        b = f.read_bytes()
+        assert b.count(b"\n") == b.count(b"\r\n") > 0, f.name
+        assert b.startswith(b"\xef\xbb\xbf") if f.suffix == ".ps1" else b.isascii(), f.name

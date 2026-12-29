@@ -2,5 +2,7 @@
 models/
 vendor/adt_str/
 jobs/
+*.drums.mid
+*.drums-*.mid
 __pycache__/
 .pytest_cache/

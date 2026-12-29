@@ -6,6 +6,10 @@
 
 ## 使い方
 
+**Windows の簡単な方法：** このリポジトリを取得し（緑の「Code」→「Download ZIP」で取得して展開しても構いません）、`windows-setup.cmd` をダブルクリックします。足りないプログラムを winget で入れ、部品とモデルの取得まで行います。次からは `windows-start.cmd` で起動します。Windows では、まだ動作を確かめていません。
+
+手で準備する場合（Mac・Linux・Windows）：
+
 1. 次の3つを入れます。[uv](https://docs.astral.sh/uv/getting-started/installation/)（Python の準備も uv が行います）、git、ffmpeg
    - Mac：`brew install uv git ffmpeg`
    - Windows：`winget install astral-sh.uv Git.Git Gyan.FFmpeg`（入れた後は、画面を開き直します）
@@ -36,6 +40,16 @@
 - 実際に確かめたのは、メモリ48GBの Mac 1台だけです。GPU のメモリが8GBあれば動く見込みです。
 - Windows と Linux は、まだ動作を確かめていません。
 - ディスクは、部品とモデルで約2GB使います（NVIDIA 用の部品が入る Windows と Linux では、さらに数GB）。
+
+### 速さを測る
+
+画面を使わずに1曲を採譜し、かかった時間と GPU のメモリを表示します。MIDI も、今のフォルダに「曲名.drums.mid」で書き出します。
+
+```
+uv run --no-dev -m drum_transcriber.measure 曲.mp3
+```
+
+Windows では、`windows-check.cmd` に曲のファイルを重ねて放しても測れます。
 
 ## 結果について
 
