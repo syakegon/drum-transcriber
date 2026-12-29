@@ -1,0 +1,6 @@
+.venv/
+models/
+vendor/adt_str/
+jobs/
+__pycache__/
+.pytest_cache/

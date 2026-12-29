@@ -1,0 +1,67 @@
+{
+  "separator": {
+    "name": "SCNet XL IHF (ep 36)",
+    "license": "MIT（配布者が GitHub の #245 で明言。学習に MUSDB18-HQ を使用。無保証）",
+    "source": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/tag/v1.0.15",
+    "files": [
+      {
+        "path": "scnet_xl_ihf.ckpt",
+        "url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.15/model_scnet_ep_36_sdr_10.0891.ckpt",
+        "sha256": "ac25975f0f5704f3d1a3c3c251505b7a0f417a22eafe82773440ee4f7e14b74f"
+      }
+    ]
+  },
+  "drums": {
+    "name": "ADT_STR v1.1.0",
+    "license": "CC BY-SA 4.0（Pierfrancesco Melucci ほか。プログラムのページの記載。重みのページには記載なし）",
+    "source": "https://github.com/pier-maker92/ADT_STR",
+    "code": {
+      "repo": "https://github.com/pier-maker92/ADT_STR",
+      "commit": "ce00233422cae0155545d4c897d9a9d6194910e1"
+    },
+    "files": [
+      {
+        "path": "adt/tau-0.8/model.safetensors",
+        "url": "https://huggingface.co/Pierfrancesco/adt-str/resolve/07afc8ccf7a9ae3efd2532df7868e5abcf317cff/setting-tau-0.8/model.safetensors",
+        "sha256": "f94d1773d929166e0a3f63d305975aa6667512f8a71d7706872e1f8b23ca930b"
+      },
+      {
+        "path": "adt/tau-0.6/model.safetensors",
+        "url": "https://huggingface.co/Pierfrancesco/adt-str/resolve/07afc8ccf7a9ae3efd2532df7868e5abcf317cff/setting-tau-0.6/model.safetensors",
+        "sha256": "8085f6d95f754a4114e524f6724ab956b2e430ba7ba5c520c825ee829ea9f05a"
+      },
+      {
+        "path": "adt/tau-0.4/model.safetensors",
+        "url": "https://huggingface.co/Pierfrancesco/adt-str/resolve/07afc8ccf7a9ae3efd2532df7868e5abcf317cff/setting-tau-0.4/model.safetensors",
+        "sha256": "91987211f859961800dcab931058998c6b49c5a8bc4a827d36181994469131f7"
+      },
+      {
+        "path": "adt/tau-0.8/config.json",
+        "url": "https://huggingface.co/Pierfrancesco/adt-str/resolve/07afc8ccf7a9ae3efd2532df7868e5abcf317cff/setting-tau-0.8/config.json",
+        "sha256": "3b72a331d2564d240f1db70409e7a5c667eca38583bd694b44fc364711d1b405"
+      },
+      {
+        "path": "adt/tau-0.6/config.json",
+        "url": "https://huggingface.co/Pierfrancesco/adt-str/resolve/07afc8ccf7a9ae3efd2532df7868e5abcf317cff/setting-tau-0.6/config.json",
+        "sha256": "3b72a331d2564d240f1db70409e7a5c667eca38583bd694b44fc364711d1b405"
+      },
+      {
+        "path": "adt/tau-0.4/config.json",
+        "url": "https://huggingface.co/Pierfrancesco/adt-str/resolve/07afc8ccf7a9ae3efd2532df7868e5abcf317cff/setting-tau-0.4/config.json",
+        "sha256": "3b72a331d2564d240f1db70409e7a5c667eca38583bd694b44fc364711d1b405"
+      }
+    ]
+  },
+  "beats": {
+    "name": "beat_this final0",
+    "license": "MIT（CPJKU）",
+    "source": "https://github.com/CPJKU/beat_this",
+    "files": [
+      {
+        "path": "beat_this_final0.ckpt",
+        "url": "https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/final0.ckpt",
+        "sha256": "8c328b45f59d8dd3dff219253ff6a8d6482be57d0133a29140e2febbf8eb8331"
+      }
+    ]
+  }
+}

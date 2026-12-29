@@ -1,0 +1,38 @@
+[project]
+name = "drum-transcriber"
+version = "0.1.0"
+description = "曲の音声からドラムのMIDIを作る、手元で動かす採譜サーバー"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "torch==2.8.0",
+    "torchaudio==2.8.0",
+    "transformers>=4.44,<5",
+    "safetensors",
+    "pyyaml",
+    "mido>=1.3",
+    "einops",
+    "rotary-embedding-torch",
+    "soxr",
+    "beat-this @ git+https://github.com/CPJKU/beat_this@b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+# Windows の PyPI 版の torch は GPU を使えないので、CUDA 入りの版を使う（Linux と Mac は PyPI の版で GPU が使える）
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32'" }]
+torchaudio = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "eval"]
